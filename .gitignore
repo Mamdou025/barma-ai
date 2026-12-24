@@ -1,0 +1,14 @@
+# Dependencies and builds
+node_modules/
+build/
+dist/
+
+# Secrets: never commit these
+.env
+.env.*
+!.env.example
+# Holds only the public API address, needed by the Netlify build
+!frontend/.env.production
+
+# Files uploaded by users
+backend/uploads/*
