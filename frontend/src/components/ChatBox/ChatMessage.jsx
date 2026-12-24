@@ -3,7 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import rehypeRaw from 'rehype-raw';
 
-const ChatMessage = ({ message, isUser, timestamp, isHistory = false, isError = false, streaming = false, sourceMap = {} }) => {
+const ChatMessage = ({ message, isUser, timestamp, isHistory = false, isError = false, streaming = false, sourceMap = {}, limitations = [] }) => {
   const [copiedKey, setCopiedKey] = useState(null);
 
   const formatTime = (ts) => {
@@ -81,6 +81,11 @@ const ChatMessage = ({ message, isUser, timestamp, isHistory = false, isError = 
 
           {/* Blinking caret while the answer is still streaming in */}
           {streaming && <span className="stream-caret" aria-hidden="true" />}
+
+          {/* The search ran without one of its parts, so the answer may be incomplete */}
+          {!isUser && !streaming && limitations.length > 0 && (
+            <p className="search-note">⚠️ {limitations.join(' ')}</p>
+          )}
 
           {/* Source chips (if backend sent `source_map`) — only once streaming is done */}
           {!isUser && !streaming && entries.length > 0 && (

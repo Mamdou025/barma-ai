@@ -5,7 +5,7 @@ const multer = require('multer');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const pdfParse = require('pdf-parse');
+const { readPdf } = require('../services/readPdf');
 const openai = require('../utils/openaiClient');
 const { supabase } = require('../utils/supabaseClient');
 
@@ -93,12 +93,11 @@ router.post('/upload', upload.single('file'), async (req, res) => {
     console.log('🌐 Public URL generated');
 
     // Step 3: Best-effort PDF parse. Uploads should not disappear simply
-    // because a PDF has no extractable text or pdf-parse cannot read it.
+    // because a PDF has no extractable text or cannot be read.
     try {
       console.log('📖 PDF parse: start');
       const t0 = Date.now();
-      const parsedData = await pdfParse(dataBuffer);
-      parsedText = (parsedData.text || '').trim();
+      parsedText = await readPdf(dataBuffer);
       chunks = parsedText ? splitTextIntoChunks(parsedText, 500).filter(Boolean) : [];
       console.log(`📖 PDF parse: done (${Date.now() - t0}ms)`);
       console.log(`🔪 Chunks: ${chunks.length}`);

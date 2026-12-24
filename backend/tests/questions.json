@@ -1,0 +1,20 @@
+[
+  { "question": "Quel est le salaire mensuel ?", "document": "contrat-travail-cdi", "article": "3" },
+  { "question": "Combien de temps dure la période d'essai ?", "document": "contrat-travail-cdi", "article": "4" },
+  { "question": "Combien de vacances aura l'employé ?", "document": "contrat-travail-cdi", "article": "5" },
+  { "question": "Quand commence le contrat du salarié ?", "document": "contrat-travail-cdi", "article": "1" },
+  { "question": "Peut-on lui demander d'autres tâches ?", "document": "contrat-travail-cdi", "article": "2" },
+  { "question": "Pendant combien d'années le local est-il loué ?", "document": "contrat-bail-commercial", "article": "2" },
+  { "question": "Quel est le montant du loyer ?", "document": "contrat-bail-commercial", "article": "3" },
+  { "question": "Quelle caution doit verser le locataire ?", "document": "contrat-bail-commercial", "article": "4" },
+  { "question": "Qui paie les grosses réparations ?", "document": "contrat-bail-commercial", "article": "5" },
+  { "question": "Quelle est la surface du local ?", "document": "contrat-bail-commercial", "article": "1" },
+  { "question": "Le vendeur peut-il augmenter ses prix ?", "document": "conditions-generales-vente", "article": "1" },
+  { "question": "Que se passe-t-il si le client paie en retard ?", "document": "conditions-generales-vente", "article": "3" },
+  { "question": "Le vendeur est-il responsable si le colis arrive en retard ?", "document": "conditions-generales-vente", "article": "4" },
+  { "question": "À qui appartient la marchandise avant le paiement complet ?", "document": "conditions-generales-vente", "article": "5" },
+  { "question": "Quel est le nom de la société ?", "document": "statuts-sarl", "article": "2" },
+  { "question": "Quelle est l'adresse de la société ?", "document": "statuts-sarl", "article": "4" },
+  { "question": "Combien de parts sociales y a-t-il ?", "document": "statuts-sarl", "article": "5" },
+  { "question": "Qui dirige l'entreprise ?", "document": "statuts-sarl", "article": "6" }
+]

@@ -100,9 +100,9 @@ const ChatBox = ({ selectedDoc }) => {
     try {
       await api.sendMessageStream(userMessage, [selectedDoc.id], sessionIdRef.current, {
         userName,
-        onMeta: ({ source_map }) => {
+        onMeta: ({ source_map, limitations }) => {
           ensureAiMessage();
-          updateAi({ sourceMap: source_map || {} });
+          updateAi({ sourceMap: source_map || {}, limitations: limitations || [] });
         },
         onDelta: (text) => {
           ensureAiMessage();
@@ -185,6 +185,7 @@ const ChatBox = ({ selectedDoc }) => {
               isError={msg.isError}
               streaming={msg.streaming}
               sourceMap={msg.sourceMap}
+              limitations={msg.limitations}
               timestamp={msg.timestamp}
             />
           ))
