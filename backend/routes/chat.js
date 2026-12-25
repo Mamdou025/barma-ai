@@ -124,23 +124,35 @@ async function buildChatContext({ message, document_ids }) {
   let retrieval_mode = USE_GRAPH ? 'graph' : 'chunks';
   let sourcesUsed = [];
   let source_map = {};
+  let search_status = null;
+  let limitations = [];
 
   if (USE_GRAPH) {
       // GRAPH MODE
       const {
         contextText: ctx,
         sourcesUsed: graphSources = [],
-        docIds: graphDocIds = []
+        docIds: graphDocIds = [],
+        status,
+        limitations: graphLimitations = []
       } = await retrieveGraph({
         message,
         document_ids,
         // How many passages to feed the model. Higher = better recall on large
         // documents (e.g. the 70-article labour code) at the cost of more tokens.
         // Tune via MAX_SEGMENTS in .env without touching code.
-        maxSegments: Number(process.env.MAX_SEGMENTS) || 16,
-        expandHops: 1,
-        maxCharsPerSegment: 1200
+        maxSegments: Number(process.env.MAX_SEGMENTS) || 16
       });
+
+      if (status === 'no_text') {
+        return {
+          kind: 'empty',
+          retrieval_mode,
+          reply: "Je ne trouve aucun texte lisible dans ce document. Essayez de l'ajouter à nouveau : les documents scannés sont maintenant lus à l'ajout."
+        };
+      }
+      search_status = status;
+      limitations = graphLimitations;
 
       contextText = ctx || '';
       sourcesUsed = Array.isArray(graphSources) ? graphSources : [];
@@ -250,14 +262,14 @@ async function buildChatContext({ message, document_ids }) {
       source_map = buildSourceMap({ sourcesUsed, docsById });
   }
 
-  return { kind: 'context', contextText, retrieval_mode, sourcesUsed, source_map };
+  return { kind: 'context', contextText, retrieval_mode, sourcesUsed, source_map, search_status, limitations };
 }
 
 /**
  * Builds the OpenAI chat-completion parameters (system + user prompt) shared
  * by the buffered and streaming endpoints. `stream` toggles token streaming.
  */
-function buildCompletionParams({ contextText, message, vulgarisation, stream = false }) {
+function buildCompletionParams({ contextText, message, vulgarisation, search_status, stream = false }) {
     const systemPrompt = `Vous êtes un assistant juridique conversationnel qui aide l'utilisateur à comprendre ses documents. Écrivez en français, de façon naturelle et directe, comme dans une vraie conversation — sans formules toutes faites répétitives.
 
 - Si l'utilisateur pose une véritable question juridique, répondez de manière complète et précise en vous appuyant sur le CONTEXTE fourni : expliquez la règle, citez les articles pertinents et indiquez la source de chaque affirmation importante avec le format 【n】 (n = numéro du bloc du contexte).
@@ -281,7 +293,9 @@ function buildCompletionParams({ contextText, message, vulgarisation, stream = f
         content:
 `CONTEXTE (numéroté, extrait du document) :
 ${contextText}
-
+${search_status === 'weak' ? `
+REMARQUE : aucun de ces passages ne semble répondre directement au message. Si c'est une question précise, dites clairement que le document n'y répond pas, sans deviner. Si l'utilisateur demande un résumé ou une vue d'ensemble, servez-vous des passages normalement.
+` : ''}
 MESSAGE DE L'UTILISATEUR :
 ${fullMessage}
 
@@ -355,10 +369,10 @@ router.post('/chat', async (req, res) => {
       });
     }
 
-    const { contextText, retrieval_mode, sourcesUsed, source_map } = ctx;
+    const { contextText, retrieval_mode, sourcesUsed, source_map, search_status, limitations } = ctx;
 
     const completion = await openai.chat.completions.create(
-      buildCompletionParams({ contextText, message, vulgarisation, stream: false })
+      buildCompletionParams({ contextText, message, vulgarisation, search_status, stream: false })
     );
 
     const aiResponse = completion.choices[0].message.content;
@@ -375,6 +389,8 @@ router.post('/chat', async (req, res) => {
       reply: finalReply,
       response_time_ms: responseTime,
       retrieval_mode,
+      search_status,
+      limitations,
       sources_used: cited.sources_used,
       source_map: cited.source_map
     });
@@ -388,7 +404,7 @@ router.post('/chat', async (req, res) => {
 /* ----------------------------------- Streaming endpoint ----------------------------------- */
 
 // Server-Sent Events stream. Emits, in order:
-//   event: meta   { retrieval_mode, source_map }   — sent before any token
+//   event: meta   { retrieval_mode, source_map, search_status, limitations } — before any token
 //   event: delta  { text }                          — one per token chunk
 //   event: done   { reply, response_time_ms, sources_used }  — post-processed answer
 //   event: error  { error }                         — on failure
@@ -430,13 +446,13 @@ router.post('/chat/stream', async (req, res) => {
       return res.end();
     }
 
-    const { contextText, retrieval_mode, sourcesUsed, source_map } = ctx;
+    const { contextText, retrieval_mode, sourcesUsed, source_map, search_status, limitations } = ctx;
 
     // Send retrieval metadata up front so the UI can render source chips immediately.
-    send('meta', { retrieval_mode, source_map });
+    send('meta', { retrieval_mode, source_map, search_status, limitations });
 
     const stream = await openai.chat.completions.create(
-      buildCompletionParams({ contextText, message, vulgarisation, stream: true })
+      buildCompletionParams({ contextText, message, vulgarisation, search_status, stream: true })
     );
 
     let aiResponse = '';

@@ -219,7 +219,8 @@ const reSousSection = /^\s*SOUS[-\u2011]SECTION\s+([IVXLC\d]+)\s*(?:[\u2014\u201
 const reDispositionsHdr = /^\s*DISPOSITIONS\s+(GÉNÉRALES|FINALES|TRANSITOIRES)\b.*$/i;
 
 // "Article 12" ou "Art. 12.3 — ..."
-const reArticleHdr  = /^\s*(?:Article|Art\.?|art\.?)\s+((?:[A-Z]{1,3}\.\s?)?\d+(?:\.\d+)*)(?:\s*(?:bis|ter))?\s*[.:\u2014\u2013-]?\s*(.*)$/;
+// et numéros des codes : "Article L.122-4", "Article L1234-5"
+const reArticleHdr  = /^\s*(?:Article|Art\.?|art\.?)\s+((?:[A-Z]{1,3}\.?\s?)?\d+(?:[.-]\d+)*)(?:\s*(?:bis|ter))?\s*[.:\u2014\u2013-]?\s*(.*)$/;
 
 function guessArticleRole({ number, title, bodyFirstLine }) {
   const raw = ((title || '') + ' ' + (bodyFirstLine || ''));

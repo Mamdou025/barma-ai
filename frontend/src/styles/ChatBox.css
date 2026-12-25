@@ -610,6 +610,12 @@
 }
 
 /* ===== Source Chips ===== */
+.search-note {
+  margin: 10px 0 0;
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+
 .source-chips {
   display: flex;
   flex-wrap: wrap;
