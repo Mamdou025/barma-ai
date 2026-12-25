@@ -5,12 +5,14 @@ const { readPdf } = require('../services/readPdf');
 
 const FOLDER = path.join(__dirname, '../../frontend/public/samples');
 
+const textOf = async (buffer) => (await readPdf(buffer)).map((page) => page.text).join('\n\n');
+
 async function sampleDocuments() {
   const files = fs.readdirSync(FOLDER).filter((f) => f.endsWith('.pdf'));
   return Promise.all(
     files.map(async (file) => {
       const name = file.replace('.pdf', '');
-      return { id: name, name, full_text: await readPdf(fs.readFileSync(path.join(FOLDER, file))) };
+      return { id: name, name, full_text: await textOf(fs.readFileSync(path.join(FOLDER, file))) };
     })
   );
 }

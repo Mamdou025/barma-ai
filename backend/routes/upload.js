@@ -5,7 +5,8 @@ const multer = require('multer');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
-const { readPdf } = require('../services/readPdf');
+const { readDocument, readingWarnings } = require('../services/readDocument');
+const { transcribePage } = require('../services/ocr');
 const openai = require('../utils/openaiClient');
 const { supabase } = require('../utils/supabaseClient');
 
@@ -97,17 +98,17 @@ router.post('/upload', upload.single('file'), async (req, res) => {
     try {
       console.log('📖 PDF parse: start');
       const t0 = Date.now();
-      parsedText = await readPdf(dataBuffer);
+      const reading = await readDocument(dataBuffer, {
+        transcribe: (pagePdf) => transcribePage(pagePdf, { openai })
+      });
+      parsedText = reading.text;
+      warnings.push(...readingWarnings(reading));
       chunks = parsedText ? splitTextIntoChunks(parsedText, 500).filter(Boolean) : [];
-      console.log(`📖 PDF parse: done (${Date.now() - t0}ms)`);
+      console.log(`📖 PDF parse: done (${Date.now() - t0}ms, ${reading.scanned} scanned page(s) read, ${reading.unread.length} unread)`);
       console.log(`🔪 Chunks: ${chunks.length}`);
-
-      if (!parsedText) {
-        warnings.push('The PDF was uploaded, but no extractable text was found. If this is a scanned PDF, OCR is required before it can be searched or used in chat.');
-      }
     } catch (parseErr) {
       console.error('❌ PDF parse error:', parseErr.message);
-      warnings.push('The PDF was uploaded, but its text could not be extracted. It will appear in the document list, but search/chat context may be unavailable until the PDF is fixed or OCR is added.');
+      warnings.push("Le PDF est enregistré, mais il n'a pas pu être lu (fichier abîmé ou protégé). Barma ne pourra pas répondre à des questions sur ce document.");
     }
 
     // Step 4: Document DB insert

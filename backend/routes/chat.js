@@ -148,7 +148,7 @@ async function buildChatContext({ message, document_ids }) {
         return {
           kind: 'empty',
           retrieval_mode,
-          reply: "Je ne trouve aucun texte lisible dans ce document. S'il s'agit d'un document scanné, il faut d'abord en extraire le texte (OCR)."
+          reply: "Je ne trouve aucun texte lisible dans ce document. Essayez de l'ajouter à nouveau : les documents scannés sont maintenant lus à l'ajout."
         };
       }
       search_status = status;
